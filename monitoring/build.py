@@ -107,10 +107,17 @@ def build_workflow(args):
         parser.error("Expected a platform Credential Vault entry ID")
     if any(not re.fullmatch(r"(BROWSER_MONITOR|HTTP_MONITOR|SYNTHETIC_TEST|HTTP_CHECK)-[A-Fa-f0-9]{16}", m) for m in args.monitor):
         parser.error("Expected browser and HTTP monitor entity IDs")
-    # Smartscape affected entities also covers environments that omit classic affected_entity_ids.
-    match = (f'matchesValue(toString(affected_entity_ids), {{ {", ".join(json.dumps("*"+m+"*") for m in args.monitor)} }})'
-             f' OR matchesValue(toString(smartscape.affected_entities), {{ {", ".join(json.dumps("*"+m+"*") for m in args.monitor)} }})'
-             ' OR contains(event.name, "Train Booking Lab - ")'
+    # Match both classic and Smartscape identifiers for the same two monitors.
+    aliases = list(args.monitor)
+    for monitor in args.monitor:
+        if monitor.startswith("BROWSER_MONITOR-"):
+            aliases.append(monitor.replace("BROWSER_MONITOR-", "SYNTHETIC_TEST-", 1))
+        if monitor.startswith("HTTP_MONITOR-"):
+            aliases.append(monitor.replace("HTTP_MONITOR-", "HTTP_CHECK-", 1))
+    ids = ", ".join(map(json.dumps, aliases))
+    match = (f'matchesValue(affected_entity_ids, {{ {ids} }})'
+             f' OR matchesValue(dt.synthetic.monitor.smartscape.id, {{ {ids} }})'
+             ' OR matchesValue(event.name, "*Train Booking Lab - *")'
              ' OR matchesValue(primary_tags.lab, "train-booking-synthetic")')
     script = (HERE / "deliver.mjs").read_text(encoding="utf-8")
     script = script.replace("__ENDPOINT__", json.dumps(endpoint)).replace("__VAULT__", json.dumps(args.vault))
