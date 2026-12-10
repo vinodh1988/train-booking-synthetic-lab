@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Train Booking Synthetic Lab | Setup</title>
+<style>
+:root{font:16px/1.55 system-ui,sans-serif;color:#123842;background:#f0f7f6}
+body{margin:0}main{max-width:1120px;margin:auto;padding:clamp(1rem,4vw,3rem)}
+header{background:#123842;color:white;padding:clamp(1rem,4vw,2rem);border-radius:.9rem}
+h1{margin:.2rem 0;font-size:clamp(1.9rem,5vw,3rem);letter-spacing:-.04em}
+section{margin:1.5rem 0}.pane{background:#fff;border:1px solid #c8dfdc;border-radius:.75rem;padding:1rem}
+code{color:#134c4b;background:#e5f2ef;padding:.1rem .24rem;overflow-wrap:anywhere}
+pre{white-space:pre-wrap}pre code{display:block;padding:.6rem}.scroll{overflow:auto}
+table{border-collapse:collapse;width:100%;min-width:45rem;background:white}
+th,td{border-bottom:1px solid #c8dfdc;padding:.7rem;text-align:left;vertical-align:top}
+thead{background:#13584f;color:white}tbody tr:nth-child(even){background:#f2faf8}
+caption{text-align:left;padding:.45rem;font-weight:700}@media print{table{min-width:0}.scroll{overflow:visible}tr{break-inside:avoid}}
+</style>
+</head>
+<body><main>
+<header><h1>Train Booking Synthetic Lab</h1><p>Monitor a fictional reservation with a browser clickpath and a scripted API transaction. Route Synthetic problems to the existing public issue board.</p></header>
+<section class="pane"><h2>Before setup</h2>
+<p>Use Ubuntu, Docker and Compose, Python 3, jq, curl, and dtctl signed into the student tenant. Use an enabled Synthetic location that supports HTTP and browser monitors. The workflow actor needs permissions for workflows, problem events, and the board credential. The public hostname must resolve to a reachable HTTPS deployment.</p>
+<pre><code>export TRAIN_ORIGIN=https://YOUR-TRAIN-HOST
+export SYNTHETIC_LOCATION_ID=SYNTHETIC_LOCATION-YOUR_LOCATION_ID
+export DTCTL_CONTEXT=YOUR_WRITE_CONTEXT
+export ISSUE_BOARD_ENV=/path/to/issue-tracking/.env
+RUN_SMOKE=1 EXECUTE_MONITORS=1 bash setup.sh</code></pre>
+<p>When reusing a shared Caddy deployment, set <code>PROXY_NETWORK</code> and add the dedicated train hostname with upstream <code>train-booking-app:3000</code>. This script reuses the board supplied by <code>ISSUE_BOARD_ENV</code>.</p></section>
+<section class="scroll" tabindex="0" aria-label="Setup activity table"><table>
+<caption>What setup.sh runs in order</caption>
+<thead><tr><th scope="col">Step</th><th scope="col">Assets and commands</th><th scope="col">Activity and verification</th></tr></thead>
+<tbody>
+<tr><th scope="row">1. Start app</th><td><code>docker-compose.yml</code>, <code>Dockerfile</code>, <code>server.js</code>, <code>public/style.css</code></td><td>Selects available Compose, checks the Docker network, and builds or starts the booking service. Reuses a running container unless <code>REBUILD_APP=1</code>.</td></tr>
+<tr><th scope="row">2. Verify HTTPS</th><td><code>Caddy</code>, <code>train-booking-app:3000</code>, <code>GET /health</code></td><td>Starts the dedicated proxy on the default network or relies on your shared proxy. Waits for the public health response.</td></tr>
+<tr><th scope="row">3. Read tenant and board settings</th><td><code>dtctl doctor</code>, Issue Tracking <code>.env</code>, Credential Vault, outbound host settings</td><td>Verifies access, reuses or provisions the board credential from stdin, and adds the board hostname to the outbound allowlist only when needed.</td></tr>
+<tr><th scope="row">4. Build browser monitor</th><td><code>monitoring/build.py</code>, <code>validate-browser.js</code>, generated <code>browser.json</code></td><td>Opens the app, finds trains, holds a seat, confirms and checks the reference, then releases the seat. Configures a two-second hold threshold and a five-second total threshold.</td></tr>
+<tr><th scope="row">5. Build HTTP monitor</th><td><code>find-train.js</code>, <code>build-hold.js</code>, <code>read-hold.js</code>, <code>use-hold.js</code>, <code>confirm-booking.js</code>, <code>check-release.js</code></td><td>Captures the train ID and hold ID. Pre-scripts use them to populate requests. Post-scripts verify confirmation and release. Configures a 1.5-second hold threshold and a six-second total threshold.</td></tr>
+<tr><th scope="row">6. Apply Synthetic definitions</th><td><code>/platform/synthetic/v1/locations</code>, <code>/platform/synthetic/v1/monitors</code></td><td>Checks location capabilities. Creates the two definitions or updates them in place. Each is scheduled every five minutes unless you choose <code>MONITORS_DISABLED=1</code>.</td></tr>
+<tr><th scope="row">7. Wire issue delivery</th><td><code>monitoring/deliver.mjs</code>, workflow JSON, <code>dtctl create workflow</code>, <code>dtctl apply</code></td><td>Creates or updates a problem-open trigger isolated to this lab. Reads Basic credentials from Vault and posts a stable problem ID to the shared board.</td></tr>
+<tr><th scope="row">8. Verify execution</th><td><code>RUN_SMOKE=1</code>, <code>EXECUTE_MONITORS=1</code>, <code>dtctl exec workflow</code>, <code>/executions/batch</code></td><td>Optionally verifies a manual workflow delivery and queues one native execution of each monitor. To verify event-driven delivery, match a real Synthetic problem ID with the board issue.</td></tr>
+</tbody></table></section>
+<section class="pane"><h2>Classroom scenarios</h2>
+<p><strong>Normal:</strong> Both transactions complete. <strong>Slow:</strong> Set <code>TRAIN_SCENARIO=slow</code> and rerun setup; seat hold takes about 3.2 seconds. Step-level threshold rules need two violations within three runs. <strong>Missing reference:</strong> Set <code>TRAIN_SCENARIO=missing-reference</code>; confirmation still returns HTTP 200 and both scripts check for the missing reference.</p>
+<p>Restore <code>TRAIN_SCENARIO=normal</code> to observe recovery. Disable scheduled runs with <code>MONITORS_DISABLED=1</code> after the exercise.</p></section>
+</main></body></html>

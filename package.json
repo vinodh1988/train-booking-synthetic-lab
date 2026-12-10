@@ -1,0 +1,7 @@
+{
+  "name": "train-booking-synthetic-lab",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": { "start": "node server.js", "test": "node --test" },
+  "engines": { "node": ">=18" }
+}
