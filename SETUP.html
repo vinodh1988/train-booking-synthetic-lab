@@ -44,4 +44,7 @@ RUN_SMOKE=1 EXECUTE_MONITORS=1 bash setup.sh</code></pre>
 <section class="pane"><h2>Classroom scenarios</h2>
 <p><strong>Normal:</strong> Both transactions complete. <strong>Slow:</strong> Set <code>TRAIN_SCENARIO=slow</code> and rerun setup; seat hold takes about 3.2 seconds. Browser thresholds need two violations within three runs. HTTP thresholds use the tenant defaults (three of five runs). <strong>Missing reference:</strong> Set <code>TRAIN_SCENARIO=missing-reference</code>; confirmation still returns HTTP 200 and both scripts check for the missing reference.</p>
 <p>Restore <code>TRAIN_SCENARIO=normal</code> to observe recovery. Disable scheduled runs with <code>MONITORS_DISABLED=1</code> after the exercise.</p></section>
+<section class="pane"><h2>Hosted verification</h2>
+<p>On <code>softwares</code>, both native monitors completed successfully in the normal scenario. With a missing reference, Dynatrace opened <code>P-261210121</code> for HTTP and <code>P-261210123</code> for the browser. Both problems automatically reached the existing issue board. The slow experiment recorded a 3,242 ms browser hold and a 3,244 ms HTTP transaction. Both monitors were then returned to the normal scenario.</p>
+<p>Use <code>monitoring/executions.dql</code> for execution timing and <code>monitoring/problems.dql</code> for problem IDs. See the project README for the hosted monitor and workflow IDs.</p></section>
 </main></body></html>

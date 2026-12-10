@@ -43,3 +43,23 @@ For a missing-reference run, compare the confirmation's HTTP 200 with the
 validation failure. For a slow run, compare the hold step with the other steps
 and check the configured threshold window. Match the actual Davis problem ID
 to the board's external ID and an Event-triggered workflow execution.
+
+## Hosted lab execution record
+
+- Deployed on softwares using legacy Compose 1.29.2 and the VM's existing HTTPS proxy. The proxy routes the train lab hostname to train-booking-app:3000 on user-session-demo_default.
+- Public app: https://train-booking.13.234.109.70.sslip.io/
+- Shared issue board: https://issue-tracking.13.234.109.70.sslip.io/
+- Mumbai Synthetic location: SYNTHETIC_LOCATION-0000000000000060
+- Browser monitor: BROWSER_MONITOR-1E39F7A6E744DDB3
+- HTTP monitor: HTTP_MONITOR-5BCBE6E6A4FE20CB
+- Workflow: bb040442-2963-4791-8edf-fddd8874a829
+- Native baseline browser and HTTP executions returned SUCCESS. The live application also returned HTTP 200 with no reference in the missing-reference scenario, as designed.
+- A manual workflow smoke test created TRAIN-CLASSROOM-SMOKE. Later, a missing-reference experiment opened real Synthetic outage problems P-261210121 (HTTP) and P-261210123 (browser). The Event-triggered executions succeeded and both IDs appeared on the existing board.
+- The tenant accepted configurable threshold sample windows only for the browser monitor, so HTTP uses its native sample window. The browser confirmation uses a native content validation rule, which worked with the app's CSP intact.
+- The tenant token could read execution events in Grail. The Classic execution-report endpoint required an additional read scope, so we used the DQL queries in this repo for run verification.
+
+To discover your own location IDs:
+
+    dtctl exec api /platform/synthetic/v1/locations -o json |
+      jq -r '.locations[] | select(.status=="ENABLED" and (.capabilities|index("HTTP")) and (.capabilities|index("BROWSER"))) | [.name,.id] | @tsv'
+- In the slow experiment, the browser Hold seat step measured 3,242 ms, the whole browser transaction 3,501 ms, and the whole HTTP transaction 3,244 ms. Both slow transactions completed. This verifies measured latency but does not assert a multi-run threshold incident. Both monitors were restored to the normal scenario afterwards.
