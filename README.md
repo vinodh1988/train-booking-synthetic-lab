@@ -23,7 +23,7 @@ Point DNS at the VM first. The default uses a dedicated Caddy instance on ports 
 ## Run the experiments
 
 - **Normal** is the default. Confirm both monitors complete and release their test reservations.
-- **Slow seat hold** uses TRAIN_SCENARIO=slow when rerunning setup. The hold takes about 3.2 seconds; compare the step and overall durations. Browser thresholds are 2 seconds for the hold and 5 seconds overall. HTTP thresholds are 1.5 seconds for the hold and 6 seconds overall. Each threshold uses two violating samples in a three-run window.
+- **Slow seat hold** uses TRAIN_SCENARIO=slow when rerunning setup. The hold takes about 3.2 seconds; compare the step and overall durations. Browser thresholds are 2 seconds for the hold and 5 seconds overall. HTTP thresholds are 1.5 seconds for the hold and 6 seconds overall. Browser thresholds use two violating samples in a three-run window. HTTP thresholds use the tenant defaults (three of five runs).
 - **Missing booking reference** uses TRAIN_SCENARIO=missing-reference. The confirmation still returns HTTP 200. The scripted checks fail because the reference is missing. A failed run's unreleased hold expires after five minutes.
 - Restore TRAIN_SCENARIO=normal to observe recovery. Set MONITORS_DISABLED=1 on rerun to disable scheduled executions after the lab. The setup uses a five-minute cadence in one location. EXECUTE_MONITORS=1 also requests a single immediate execution of each monitor.
 

@@ -42,6 +42,6 @@ RUN_SMOKE=1 EXECUTE_MONITORS=1 bash setup.sh</code></pre>
 <tr><th scope="row">8. Verify execution</th><td><code>RUN_SMOKE=1</code>, <code>EXECUTE_MONITORS=1</code>, <code>dtctl exec workflow</code>, <code>/executions/batch</code></td><td>Optionally verifies a manual workflow delivery and queues one native execution of each monitor. To verify event-driven delivery, match a real Synthetic problem ID with the board issue.</td></tr>
 </tbody></table></section>
 <section class="pane"><h2>Classroom scenarios</h2>
-<p><strong>Normal:</strong> Both transactions complete. <strong>Slow:</strong> Set <code>TRAIN_SCENARIO=slow</code> and rerun setup; seat hold takes about 3.2 seconds. Step-level threshold rules need two violations within three runs. <strong>Missing reference:</strong> Set <code>TRAIN_SCENARIO=missing-reference</code>; confirmation still returns HTTP 200 and both scripts check for the missing reference.</p>
+<p><strong>Normal:</strong> Both transactions complete. <strong>Slow:</strong> Set <code>TRAIN_SCENARIO=slow</code> and rerun setup; seat hold takes about 3.2 seconds. Browser thresholds need two violations within three runs. HTTP thresholds use the tenant defaults (three of five runs). <strong>Missing reference:</strong> Set <code>TRAIN_SCENARIO=missing-reference</code>; confirmation still returns HTTP 200 and both scripts check for the missing reference.</p>
 <p>Restore <code>TRAIN_SCENARIO=normal</code> to observe recovery. Disable scheduled runs with <code>MONITORS_DISABLED=1</code> after the exercise.</p></section>
 </main></body></html>

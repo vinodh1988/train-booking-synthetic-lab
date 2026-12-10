@@ -35,9 +35,10 @@ def click(name, selector):
     return {"name": name, "type": "CLICK", "button": "MOUSE_LEFT", "target": target(selector),
             "waitCondition": {"type": "PAGE_COMPLETE"}}
 
-def threshold(kind, seconds, index=None):
-    return {"type": kind, "threshold": seconds, "samples": 3, "violatingSamples": 2,
-            "dealertingSamples": 2, **({"stepIndex": index} if index is not None else {})}
+def threshold(kind, seconds, index=None, *, browser=True):
+    return {"type": kind, "threshold": seconds,
+            **({"samples": 3, "violatingSamples": 2, "dealertingSamples": 2} if browser else {}),
+            **({"stepIndex": index} if index is not None else {})}
 
 def build_monitors(args):
     origin = https_url(args.origin, ("", "/"))
@@ -84,6 +85,7 @@ def build_monitors(args):
     http = {
         **base, "type": "HTTP", "name": "Train Booking Lab - HTTP transaction",
         "externalId": "train-booking-lab-http",
+        "outageHandling": {key: value for key, value in base["outageHandling"].items() if key != "retryOnError"},
         "steps": [
             step("Find trains", "/api/trains", 200, post=js("find-train.js")),
             step("Hold seat", "/api/holds", 201, "POST",
@@ -92,7 +94,7 @@ def build_monitors(args):
             step("Release reservation", "/api/release", 200, "POST", js("use-hold.js"), js("check-release.js")),
         ],
         "performanceThresholds": {"enabled": True, "thresholds": [
-            threshold("STEP", 1.5, 1), threshold("MONITOR", 6.0)
+            threshold("STEP", 1.5, 1, browser=False), threshold("MONITOR", 6.0, browser=False)
         ]},
     }
     args.out.mkdir(parents=True, exist_ok=True)
@@ -103,12 +105,12 @@ def build_workflow(args):
     endpoint = https_url(args.webhook, ("/webhooks/dynatrace",))
     if not re.fullmatch(r"CREDENTIAL_VAULT_ENTRY-[A-Za-z0-9]+", args.vault):
         parser.error("Expected a platform Credential Vault entry ID")
-    if any(not re.fullmatch(r"(SYNTHETIC_TEST|HTTP_CHECK)-[A-Fa-f0-9]{16}", m) for m in args.monitor):
+    if any(not re.fullmatch(r"(BROWSER_MONITOR|HTTP_MONITOR|SYNTHETIC_TEST|HTTP_CHECK)-[A-Fa-f0-9]{16}", m) for m in args.monitor):
         parser.error("Expected browser and HTTP monitor entity IDs")
     # Smartscape affected entities also covers environments that omit classic affected_entity_ids.
     match = (f'matchesValue(toString(affected_entity_ids), {{ {", ".join(json.dumps("*"+m+"*") for m in args.monitor)} }})'
              f' OR matchesValue(toString(smartscape.affected_entities), {{ {", ".join(json.dumps("*"+m+"*") for m in args.monitor)} }})'
-             ' OR startsWith(event.name, "Train Booking Lab - ")'
+             ' OR contains(event.name, "Train Booking Lab - ")'
              ' OR matchesValue(primary_tags.lab, "train-booking-synthetic")')
     script = (HERE / "deliver.mjs").read_text(encoding="utf-8")
     script = script.replace("__ENDPOINT__", json.dumps(endpoint)).replace("__VAULT__", json.dumps(args.vault))
