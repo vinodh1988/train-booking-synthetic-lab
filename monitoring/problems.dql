@@ -1,0 +1,4 @@
+fetch dt.davis.problems, from:-24h
+| filter matchesValue(event.name, "*Train Booking Lab - *") or matchesValue(primary_tags.lab, "train-booking-synthetic")
+| fields timestamp, display_id, event.name, event.status, event.category, affected_entity_ids
+| sort timestamp desc

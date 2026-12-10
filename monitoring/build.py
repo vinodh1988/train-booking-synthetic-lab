@@ -57,9 +57,10 @@ def build_monitors(args):
          "waitCondition": {"type": "PAGE_COMPLETE"}},
         click("Find trains", "#find-trains"),
         click("Hold seat", "#hold-CS101"),
-        click("Confirm booking", "#confirm-booking"),
-        {"type": "JAVASCRIPT", "name": "Check booking reference",
-         "javaScript": (HERE / "validate-browser.js").read_text(encoding="utf-8")},
+        {**click("Confirm booking and validate reference", "#confirm-booking"), "validationRules": [{
+            "type": "CONTENT_MATCH", "matchingPattern": "CR-[A-F0-9]{8}",
+            "regex": True, "failIfFound": False,
+        }]},
         click("Release reservation", "#release-booking"),
     ]
     browser = {

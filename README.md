@@ -30,3 +30,16 @@ Point DNS at the VM first. The default uses a dedicated Caddy instance on ports 
 Use the Synthetic Platform API with an account allowed to read locations and read/write monitors. On-demand runs also need synthetic:monitors:execute. Provisioning the workflow requires workflow read/write, and the optional manual smoke test requires workflow execution permission. The workflow actor needs event read, JavaScript execution, and Vault access.
 
 [Dynatrace Synthetic Platform API](https://docs.dynatrace.com/latest/reference/platform-synthetic-v1)
+
+## Verify in Grail and on the shared board
+
+    dtctl query "$(cat monitoring/executions.dql)"
+    dtctl query "$(cat monitoring/problems.dql)"
+    dtctl get workflow-executions --workflow YOUR_WORKFLOW_ID
+    curl -fsS https://YOUR-BOARD/api/issues | jq '.issues[] | select(.service=="Train Booking")'
+
+Look for a successful native browser and HTTP execution before switching scenarios.
+For a missing-reference run, compare the confirmation's HTTP 200 with the
+validation failure. For a slow run, compare the hold step with the other steps
+and check the configured threshold window. Match the actual Davis problem ID
+to the board's external ID and an Event-triggered workflow execution.

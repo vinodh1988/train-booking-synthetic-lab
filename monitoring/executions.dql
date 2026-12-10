@@ -1,0 +1,7 @@
+fetch dt.synthetic.events, from:-2h
+| filter matchesValue(dt.synthetic.monitor.name, "Train Booking Lab - *")
+| filter in(event.type, {"browser_monitor_execution", "browser_monitor_step_execution", "http_monitor_execution", "http_step_execution"})
+| fields timestamp, event.type, monitor=dt.synthetic.monitor.name, step=dt.synthetic.step.name,
+    result.state, result.status.code, result.status.message, duration_ms=result.statistics.duration / 1ms
+| sort timestamp desc
+| limit 100
